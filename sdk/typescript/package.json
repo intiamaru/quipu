@@ -1,0 +1,20 @@
+{
+  "name": "quipu-graphrag",
+  "version": "0.1.0",
+  "description": "TypeScript SDK for quipu, the GraphRAG engine that lives inside Postgres.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "files": ["dist", "sql"],
+  "scripts": {
+    "build": "tsc -p . && mkdir -p sql && cp ../../src/quipu/sql/*.sql sql/",
+    "test": "node --test test/*.test.js"
+  },
+  "repository": { "type": "git", "url": "https://github.com/intiamaru/quipu" },
+  "keywords": ["graphrag", "rag", "postgres", "pgvector", "knowledge-graph", "llm", "multi-tenant"],
+  "dependencies": { "pg": "^8.13.1" },
+  "devDependencies": { "@types/node": "^22.10.0", "@types/pg": "^8.11.10", "typescript": "^5.7.2" },
+  "engines": { "node": ">=18" }
+}

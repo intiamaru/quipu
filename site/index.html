@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>quipu: GraphRAG inside your Postgres</title>
+<meta name="description" content="quipu is an open-source GraphRAG engine that lives inside Postgres. Multi-tenant by row level security, a graph schema per tenant, multi-hop retrieval at the level of the best published system. Runs on RDS, Cloud SQL, Supabase, Neon and Azure.">
+<meta property="og:title" content="quipu: GraphRAG inside your Postgres">
+<meta property="og:description" content="Open-source GraphRAG as a Postgres schema. RLS multi-tenancy, per-tenant ontologies, HippoRAG 2-class multi-hop retrieval, any managed Postgres.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 6h24' stroke='%23b5532d' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M9 6v20M16 6v14M23 6v18' stroke='%232b2a4c' stroke-width='2.5' stroke-linecap='round'/%3E%3Ccircle cx='9' cy='14' r='2.6' fill='%23d49a2a'/%3E%3Ccircle cx='16' cy='11' r='2.6' fill='%23d49a2a'/%3E%3Ccircle cx='23' cy='17' r='2.6' fill='%23d49a2a'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#faf6ef; --bg2:#f2ebdf; --ink:#1f1d36; --muted:#5d5a72; --line:#e2d8c6;
+  --accent:#b5532d; --accent2:#d49a2a; --cord:#2b2a4c; --code:#1f1d36; --codefg:#f3ede2; --ok:#2f7d5a;
+  --card:#fffdf9;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#15142a; --bg2:#1c1b35; --ink:#f1ebe0; --muted:#a8a3bd; --line:#2e2c4d;
+    --accent:#e2774c; --accent2:#e6b452; --cord:#c9c3e6; --code:#0e0d1f; --codefg:#ece5d8; --ok:#5cc293;
+    --card:#1b1a33;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#15142a; --bg2:#1c1b35; --ink:#f1ebe0; --muted:#a8a3bd; --line:#2e2c4d;
+  --accent:#e2774c; --accent2:#e6b452; --cord:#c9c3e6; --code:#0e0d1f; --codefg:#ece5d8; --ok:#5cc293;
+  --card:#1b1a33;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav{display:flex;align-items:center;gap:20px;height:60px}
+.logo{display:flex;align-items:center;gap:10px;font:700 22px Fraunces,serif;color:var(--ink);text-decoration:none}
+nav .links{margin-left:auto;display:flex;gap:18px;align-items:center}
+nav .links a{color:var(--muted);text-decoration:none;font-size:15px}
+nav .links a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:10px;font-weight:600;text-decoration:none;border:1px solid var(--line);color:var(--ink);background:var(--card)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:hover{transform:translateY(-1px)}
+.hero{padding:72px 0 40px;display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center}
+.eyebrow{font:500 13px "JetBrains Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(38px,6vw,62px)/1.04 Fraunces,serif;margin:14px 0 18px;letter-spacing:-.01em}
+h1 em{font-style:normal;color:var(--accent)}
+.lede{font-size:19px;color:var(--muted);max-width:560px}
+.cta{display:flex;gap:12px;margin-top:28px;flex-wrap:wrap}
+.install{margin-top:22px;font:14px "JetBrains Mono",monospace;background:var(--code);color:var(--codefg);padding:12px 16px;border-radius:10px;display:inline-block;max-width:100%;overflow-x:auto;white-space:nowrap}
+.install span{color:var(--accent2)}
+.quipu-art{width:100%;height:auto}
+section{padding:64px 0;border-top:1px solid var(--line)}
+h2{font:700 clamp(28px,4vw,38px)/1.15 Fraunces,serif;margin:0 0 12px}
+.sub{color:var(--muted);max-width:680px;margin:0 0 34px;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+.card h3{margin:0 0 6px;font-size:17px}
+.card p{margin:0;color:var(--muted);font-size:15px}
+.card .k{font:500 12px "JetBrains Mono",monospace;color:var(--accent);text-transform:uppercase;letter-spacing:.05em}
+.problem{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.problem .card.bad{border-left:4px solid var(--muted)}
+.problem .card.good{border-left:4px solid var(--accent)}
+pre{margin:0;background:var(--code);color:var(--codefg);border-radius:12px;padding:18px;overflow-x:auto;font:13.5px/1.6 "JetBrains Mono",monospace}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tab{font:500 13px "JetBrains Mono",monospace;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--muted);cursor:pointer}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.c-k{color:#e6b452}.c-s{color:#9fd3a8}.c-c{color:#8d88a8}.c-f{color:#f09a72}
+table{width:100%;border-collapse:collapse;font-size:15px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line)}
+th{font-weight:600;background:var(--bg2)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.us td{background:color-mix(in srgb,var(--accent) 9%,var(--card));font-weight:600}
+.tablewrap{overflow-x:auto}
+.yes{color:var(--ok);font-weight:600}.no{color:var(--muted)}
+.note{font-size:13.5px;color:var(--muted);margin-top:12px}
+.pricing{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.price{font:700 30px Fraunces,serif;margin:8px 0}
+.price small{font:400 14px Inter,sans-serif;color:var(--muted)}
+.card ul{padding-left:18px;margin:12px 0 0;color:var(--muted);font-size:14.5px}
+.card.feature{border:2px solid var(--accent)}
+.steps{counter-reset:s;display:grid;gap:14px}
+.step{display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:start}
+.step:before{counter-increment:s;content:counter(s);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--accent2);color:#1f1d36;font:700 18px Fraunces,serif}
+.step h3{margin:6px 0 2px;font-size:17px}.step p{margin:0;color:var(--muted);font-size:15px}
+.wait{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.wait input{flex:1;min-width:220px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
+footer{padding:40px 0 60px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
+@media (max-width:860px){
+  .hero{grid-template-columns:1fr;padding-top:40px}
+  .hero .art{order:-1;max-width:340px}
+  .grid,.problem{grid-template-columns:1fr}
+  .pricing{grid-template-columns:1fr 1fr}
+  nav .links a.hide-sm{display:none}
+}
+@media (max-width:520px){ .pricing{grid-template-columns:1fr} }
+@media (prefers-reduced-motion:no-preference){
+  .knot{animation:pulse 3.2s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+  .knot:nth-of-type(2n){animation-delay:.6s}.knot:nth-of-type(3n){animation-delay:1.2s}
+  @keyframes pulse{50%{transform:scale(1.18)}}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap"><nav>
+  <a class="logo" href="#"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 6h24" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/><path d="M9 6v20M16 6v14M23 6v18" stroke="var(--cord)" stroke-width="2.5" stroke-linecap="round"/><circle cx="9" cy="14" r="2.6" fill="var(--accent2)"/><circle cx="16" cy="11" r="2.6" fill="var(--accent2)"/><circle cx="23" cy="17" r="2.6" fill="var(--accent2)"/></svg>quipu</a>
+  <div class="links">
+    <a class="hide-sm" href="#how">How it works</a>
+    <a class="hide-sm" href="#benchmarks">Benchmarks</a>
+    <a class="hide-sm" href="#pricing">Pricing</a>
+    <a href="https://github.com/intiamaru/quipu">GitHub</a>
+  </div>
+</nav></div></header>
+
+<main>
+<div class="wrap hero">
+  <div>
+    <div class="eyebrow">Open-source GraphRAG · Apache-2.0</div>
+    <h1>Graph memory for AI, <em>inside the Postgres</em> you already run.</h1>
+    <p class="lede">quipu turns your documents into a knowledge graph and answers multi-hop questions with it, entirely inside Postgres. Every customer is isolated by row level security and gets their own graph schema. It installs on RDS, Cloud SQL, Supabase, Neon and Azure with one SQL file.</p>
+    <div class="cta">
+      <a class="btn primary" href="#quickstart">Get started</a>
+      <a class="btn" href="https://github.com/intiamaru/quipu">★ Star on GitHub</a>
+    </div>
+    <div class="install"><span>$</span> pip install quipu-graphrag &amp;&amp; quipu install $DATABASE_URL</div>
+  </div>
+  <div class="art">
+    <svg class="quipu-art" viewBox="0 0 360 300" role="img" aria-label="A quipu: a main cord with hanging cords and knots, drawn as a knowledge graph">
+      <path d="M20 40 Q180 10 340 40" stroke="var(--accent)" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <g stroke="var(--cord)" stroke-width="3" fill="none" stroke-linecap="round">
+        <path d="M60 33 C55 110 70 180 58 270"/><path d="M110 26 C115 100 100 160 112 240"/>
+        <path d="M160 22 C152 90 170 170 160 280"/><path d="M210 22 C218 100 202 150 214 230"/>
+        <path d="M260 26 C252 110 268 190 256 265"/><path d="M305 33 C312 100 298 150 308 210"/>
+      </g>
+      <g stroke="var(--accent2)" stroke-width="2" stroke-dasharray="4 5" fill="none" opacity=".9">
+        <path d="M62 120 Q85 105 106 132"/><path d="M108 190 Q135 175 162 200"/><path d="M162 140 Q188 120 210 150"/>
+        <path d="M212 150 Q235 175 258 160"/><path d="M258 210 Q282 180 302 170"/><path d="M60 220 Q110 250 160 250"/>
+      </g>
+      <g fill="var(--accent2)">
+        <circle class="knot" cx="62" cy="120" r="9"/><circle class="knot" cx="60" cy="220" r="7"/>
+        <circle class="knot" cx="106" cy="132" r="8"/><circle class="knot" cx="108" cy="190" r="10"/>
+        <circle class="knot" cx="162" cy="140" r="8"/><circle class="knot" cx="162" cy="200" r="9"/><circle class="knot" cx="160" cy="250" r="6"/>
+        <circle class="knot" cx="210" cy="150" r="10"/><circle class="knot" cx="258" cy="160" r="8"/>
+        <circle class="knot" cx="258" cy="210" r="7"/><circle class="knot" cx="302" cy="170" r="9"/>
+      </g>
+    </svg>
+  </div>
+</div>
+
+<section id="problem"><div class="wrap">
+  <h2>Vector search finds similar text. Your users ask connected questions.</h2>
+  <p class="sub">"When was the machine designed by Ada Lovelace's collaborator first described?" needs three facts from three documents. The second and third aren't similar to the question, so vector search misses them. Graph retrieval follows the links.</p>
+  <div class="problem">
+    <div class="card bad"><div class="k">The usual fix</div><h3>Add a graph database or a memory SaaS</h3><p>A second datastore to secure, sync and pay for. Customer data leaves your VPC. Tenant isolation is your app's job: one missed filter and a customer sees another's data.</p></div>
+    <div class="card good"><div class="k">quipu</div><h3>A schema in the Postgres you already trust</h3><p>Graph, vectors, full-text and PageRank live next to your data, under your backups, your KMS and your compliance boundary. Postgres itself enforces isolation on every query.</p></div>
+  </div>
+</div></section>
+
+<section id="how"><div class="wrap">
+  <h2>What you get</h2>
+  <p class="sub">Every part is plain SQL and plpgsql on top of pgvector. No C extension, no superuser, no second database.</p>
+  <div class="grid">
+    <div class="card"><div class="k">Any managed Postgres</div><h3>Install with one SQL file</h3><p>Only needs pgvector, which RDS, Aurora, Cloud SQL, AlloyDB, Azure, Supabase, Neon and Crunchy all ship. Works with any migration tool.</p></div>
+    <div class="card"><div class="k">Multi-tenant</div><h3>Isolation by row level security</h3><p>App mode (one setting per transaction) or role mode (a database role pinned to a tenant that can't switch, even with raw SQL).</p></div>
+    <div class="card"><div class="k">Your schema</div><h3>An ontology per tenant</h3><p>Entity types, relation types, allowed endpoints and typed properties. Strict mode rejects off-schema writes; open mode grows the schema from your data.</p></div>
+    <div class="card"><div class="k">Multi-hop retrieval</div><h3>Facts + PageRank, in SQL</h3><p>BM25 and dense search find facts and passages, which seed personalized PageRank over the entity–passage graph. This is the design behind the best published multi-hop results.</p></div>
+    <div class="card"><div class="k">Time-aware</div><h3>Bi-temporal facts</h3><p>Facts carry valid time and record time. New facts supersede old ones without deleting them, and you can query the graph as it was known on any date.</p></div>
+    <div class="card"><div class="k">Any language</div><h3>Python, TypeScript, SQL, MCP</h3><p>One JSON ingest contract and one retrieve() function. The SDKs are thin, and an MCP server gives agents memory in one config line.</p></div>
+  </div>
+</div></section>
+
+<section id="quickstart"><div class="wrap">
+  <h2>Five lines to a knowledge graph</h2>
+  <p class="sub">Bring any embedding model and any LLM (Anthropic, OpenAI, or a local OpenAI-compatible server).</p>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" aria-selected="true" data-t="py">Python</button>
+    <button class="tab" role="tab" aria-selected="false" data-t="ts">TypeScript</button>
+    <button class="tab" role="tab" aria-selected="false" data-t="sql">SQL</button>
+  </div>
+<pre data-p="py"><span class="c-k">from</span> quipu <span class="c-k">import</span> Quipu, AnthropicLLM, OpenAIEmbedder
+
+q = Quipu(<span class="c-s">"postgresql://app@db/prod"</span>, tenant=<span class="c-s">"acme"</span>,
+          embedder=OpenAIEmbedder(), llm=AnthropicLLM())
+kb = q.create_graph(<span class="c-s">"support"</span>, ontology={<span class="c-s">"entities"</span>: [{<span class="c-s">"name"</span>: <span class="c-s">"Product"</span>}, {<span class="c-s">"name"</span>: <span class="c-s">"Customer"</span>}]})
+kb.add_many([{<span class="c-s">"external_id"</span>: <span class="c-s">"kb-1"</span>, <span class="c-s">"text"</span>: open(<span class="c-s">"faq.md"</span>).read()}])
+<span class="c-f">print</span>(kb.ask(<span class="c-s">"Which plans include SSO for EU customers?"</span>).text)</pre>
+<pre data-p="ts" hidden><span class="c-k">import</span> { Quipu, AnthropicLLM, OpenAIEmbedder } <span class="c-k">from</span> <span class="c-s">"quipu-graphrag"</span>;
+
+<span class="c-k">const</span> q = <span class="c-k">new</span> Quipu({ connectionString: process.env.DATABASE_URL, tenant: <span class="c-s">"acme"</span>,
+                    embedder: <span class="c-k">new</span> OpenAIEmbedder(), llm: <span class="c-k">new</span> AnthropicLLM() });
+<span class="c-k">const</span> kb = <span class="c-k">await</span> q.createGraph(<span class="c-s">"support"</span>);
+<span class="c-k">await</span> kb.add([{ externalId: <span class="c-s">"kb-1"</span>, text: faq }]);
+<span class="c-k">const</span> hits = <span class="c-k">await</span> kb.retrieve(<span class="c-s">"Which plans include SSO for EU customers?"</span>);</pre>
+<pre data-p="sql" hidden><span class="c-c">-- the whole engine is SQL: call it from any language</span>
+<span class="c-k">SELECT</span> quipu.use_tenant(<span class="c-s">'acme'</span>);
+<span class="c-k">SELECT</span> quipu.ingest(<span class="c-s">'support'</span>, <span class="c-s">'{"external_id": "kb-1", "chunks": [...]}'</span>);
+<span class="c-k">SELECT</span> rank, title, content
+  <span class="c-k">FROM</span> quipu.retrieve(<span class="c-s">'support'</span>, <span class="c-s">'Which plans include SSO?'</span>, $1::vector,
+                      <span class="c-s">'{"k": 5, "as_of": "2026-06-01"}'</span>);</pre>
+</div></section>
+
+<section id="benchmarks"><div class="wrap">
+  <h2>Benchmarks</h2>
+  <p class="sub">Passage recall@5 on HippoRAG 2's multi-hop splits (MuSiQue, 2WikiMultihopQA, HotpotQA, 1,000 questions each, full distractor corpora). Same questions, same corpora. Reproduce with <code>bench/run.py</code>.</p>
+  <!--BENCH-->
+  <p class="note">Benchmarks are running; numbers land here when they finish.</p>
+  <!--/BENCH-->
+</div></section>
+
+<section id="compare"><div class="wrap">
+  <h2>How it compares</h2>
+  <p class="sub">Every alternative adds a datastore or sends your data to someone else's cloud.</p>
+  <div class="tablewrap"><table>
+    <tr><th></th><th>Runs in your Postgres</th><th>DB-enforced tenancy</th><th>Schema per tenant</th><th>Temporal facts</th><th>Multi-hop retrieval</th></tr>
+    <tr class="us"><td>quipu</td><td class="yes">yes</td><td class="yes">RLS</td><td class="yes">yes</td><td class="yes">yes</td><td class="yes">facts + PageRank</td></tr>
+    <tr><td>Zep / Graphiti</td><td class="no">Neo4j / FalkorDB / cloud</td><td class="no">app namespaces</td><td class="yes">yes</td><td class="yes">yes</td><td>hybrid search</td></tr>
+    <tr><td>Mem0</td><td class="no">vector DB + graph DB / cloud</td><td class="no">user ids</td><td class="no">no</td><td class="no">partial</td><td>graph add-on</td></tr>
+    <tr><td>Cognee</td><td class="no">several stores / cloud</td><td class="no">datasets</td><td class="yes">yes</td><td class="no">no</td><td>graph + vector</td></tr>
+    <tr><td>Microsoft GraphRAG</td><td class="no">files</td><td class="no">no</td><td class="no">no</td><td class="no">no</td><td>community summaries</td></tr>
+    <tr><td>LightRAG</td><td class="no">files / various</td><td class="no">no</td><td class="no">no</td><td class="no">no</td><td>keyword levels</td></tr>
+  </table></div>
+</div></section>
+
+<section id="pricing"><div class="wrap">
+  <h2>Pricing</h2>
+  <p class="sub">The engine is free and open source. quipu Cloud runs extraction, connectors and the console for you. You pay for the work, not for data sitting in your database.</p>
+  <div class="pricing">
+    <div class="card"><h3>Open source</h3><div class="price">$0</div><p>Apache-2.0. Self-run everything.</p><ul><li>SQL engine, SDKs, MCP</li><li>Any Postgres</li><li>Community support</li></ul></div>
+    <div class="card"><h3>Cloud Free</h3><div class="price">$0</div><p>For prototypes.</p><ul><li>1 project</li><li>2M extraction tokens/mo</li><li>Bring your Postgres or 500 MB hosted</li></ul></div>
+    <div class="card feature"><h3>Cloud Pro</h3><div class="price">$49<small>/mo</small></div><p>For products in production.</p><ul><li>5 projects, 20M tokens/mo</li><li>Connectors: Drive, Notion, Slack, GitHub…</li><li>Console, evals, email support</li></ul></div>
+    <div class="card"><h3>Team &amp; Enterprise</h3><div class="price">$299<small>/mo</small></div><p>SSO, SLA, self-hosted console.</p><ul><li>Unlimited projects, SSO</li><li>99.9% SLA</li><li>Enterprise: VPC, SCIM, audit</li></ul></div>
+  </div>
+  <div class="card" style="margin-top:18px">
+    <h3>quipu Cloud is in private beta</h3>
+    <p>Leave your email and we'll reach out when there's a spot.</p>
+    <form class="wait" action="https://github.com/intiamaru/quipu/discussions" method="get">
+      <input type="email" name="email" placeholder="you@company.com" aria-label="Email" required>
+      <button class="btn primary" type="submit">Join the waitlist</button>
+    </form>
+  </div>
+</div></section>
+
+<section id="how-it-works"><div class="wrap">
+  <h2>How retrieval works</h2>
+  <div class="steps">
+    <div class="step"><div><h3>Extract</h3><p>An LLM reads each passage and writes entities and subject–predicate–object facts, following the tenant's ontology. A compact output format halves extraction cost.</p></div></div>
+    <div class="step"><div><h3>Store</h3><p>One <code>quipu.ingest()</code> call upserts passages, entities, facts, mentions and provenance, with embeddings and full-text vectors, in one transaction.</p></div></div>
+    <div class="step"><div><h3>Seed</h3><p>A question finds facts (BM25 + dense). Their entities, weighted by specificity, and the closest passages become seeds.</p></div></div>
+    <div class="step"><div><h3>Walk</h3><p>Personalized PageRank spreads from the seeds through facts, synonyms and mentions. Passages two or three hops away rise to the top.</p></div></div>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <div>quipu · named after the Andean knotted-cord records · made by <a href="https://github.com/intiamaru">Inti Amaru</a></div>
+  <div><a href="https://github.com/intiamaru/quipu">GitHub</a> · <a href="https://github.com/intiamaru/quipu/tree/main/docs/adr">Architecture</a> · <a href="https://github.com/intiamaru/quipu/blob/main/bench/RESULTS.md">Benchmark</a> · Apache-2.0</div>
+</div></footer>
+
+<script>
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === t));
+  document.querySelectorAll('pre[data-p]').forEach(p => p.hidden = p.dataset.p !== t.dataset.t);
+}));
+</script>
+</body>
+</html>
