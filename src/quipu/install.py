@@ -11,7 +11,7 @@ from importlib import resources
 
 import psycopg
 
-SQL_FILES = ("001_core.sql", "002_graph.sql", "003_retrieval.sql")
+SQL_FILES = ("001_core.sql", "002_graph.sql", "003_retrieval.sql", "004_revisions.sql")
 
 
 def sql_script() -> str:

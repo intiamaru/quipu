@@ -57,3 +57,28 @@ def test_chunk_text():
     chunks = chunk_text(text, max_chars=600)
     assert all(len(c) <= 600 for c in chunks) and len(chunks) >= 4
     assert chunk_text("short") == ["short"]
+
+
+def test_versioned_documents(tenant):
+    llm = FakeLLM({"Warsaw": ["E: Marie Curie | Person", "E: Warsaw | City", "R: Marie Curie | born_in | Warsaw"],
+                   "Paris": ["E: Marie Curie | Person", "E: Paris | City", "R: Marie Curie | worked_in | Paris"]})
+    q = Quipu(APP, tenant=tenant, embedder=FakeEmbedder(), llm=llm)
+    q.create_tenant()
+    g = q.create_graph("mem")
+    t0 = q.conn.execute("SELECT clock_timestamp() AS t").fetchone()["t"]   # DB clock, not host
+    r1 = g.put("note", "Curie was born in Warsaw.", title="Curie", metadata={"type": "bio"}, author="a")
+    assert r1["version"] == 1
+    r2 = g.put("note", "Curie worked in Paris.", title="Curie", metadata={"type": "bio"}, author="b")
+    assert r2["version"] == 2 and r2["expired_facts"] == 1
+    assert g.get("note")["content"] == "Curie worked in Paris."
+    assert g.get("note", as_of=t0) is None
+    assert [h["change"] for h in g.history("note")] == ["create", "update"]
+    assert [d["external_id"] for d in g.documents(where={"type": "bio"})] == ["note"]
+    ch = g.changes(t0)
+    facts = {(c["change"], c["detail"]["type"]) for c in ch if c["kind"] == "fact"}
+    assert ("added", "born_in") in facts and ("expired", "born_in") in facts and ("added", "worked_in") in facts
+    calls = llm.calls
+    r3 = g.put("note", "Curie worked in Paris.\n\nShe won a Nobel prize.", title="Curie", max_chars=30)
+    assert r3["expired_facts"] == 0 and llm.calls == calls + 1   # only the new passage extracted
+    assert g.remove("note") and g.get("note")["content"] is None
+    assert g.documents() == []

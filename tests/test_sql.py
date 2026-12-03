@@ -80,7 +80,7 @@ def test_role_pinned_tenant_cannot_switch(tenant):
     c = conn(); setup_graph(c, tenant); ingest(c, CURIE)
     with conn(ADMIN) as a:
         a.execute("SELECT quipu.bind_role('pinned', %s)", (tenant,))
-    p = conn("postgresql://pinned:pinned@localhost:5434/quipu")
+    p = conn(APP.replace("app:app@", "pinned:pinned@"))
     assert p.execute("SELECT count(*) AS n FROM quipu.chunks").fetchone()["n"] == 1
     p.execute("SELECT quipu.use_tenant('someone_else', false)")
     assert p.execute("SELECT quipu.current_tenant() AS t").fetchone()["t"] == tenant
