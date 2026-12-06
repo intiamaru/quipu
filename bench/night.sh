@@ -7,7 +7,7 @@ PY=.venv/bin/python
 VOL=1d1b1ef863c3feda8a0d26010caaf1cdf770c90f4cf558c15acdef447f6c432d   # quipu-pg data volume
 if ! docker ps --format '{{.Names}}' | grep -q '^quipu-pg$'; then
   docker start quipu-pg 2>/dev/null || docker run -d --name quipu-pg --shm-size=1g \
-    -e POSTGRES_PASSWORD=quipu -e POSTGRES_USER=quipu -e POSTGRES_DB=quipu -p 5434:5432 \
+    -e POSTGRES_PASSWORD=quipu -e POSTGRES_USER=quipu -e POSTGRES_DB=quipu -p 127.0.0.1:5434:5432 \
     -v $VOL:/var/lib/postgresql/data pgvector/pgvector:pg17 postgres -c shared_buffers=2GB \
     -c effective_cache_size=5GB -c maintenance_work_mem=1GB -c work_mem=64MB -c max_wal_size=8GB \
     -c checkpoint_timeout=30min -c random_page_cost=1.1

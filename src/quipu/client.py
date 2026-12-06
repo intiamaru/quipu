@@ -192,7 +192,8 @@ class Graph:
         return Extraction(list(ents.values()), ex.relations)
 
     def build_payloads(self, docs: Sequence[dict], extract_graph: bool = True,
-                       batch_size: int = 4, workers: int = 4, max_chars: int = 1500) -> list[dict]:
+                       batch_size: int = 4, workers: int = 4, max_chars: int = 1500,
+                       known: dict[str, Extraction] | None = None) -> list[dict]:
         """docs: [{"text" | "chunks", "external_id", "title", "metadata"}] -> ingest payloads.
         Runs chunking, LLM extraction (batched, parallel) and embedding."""
         emb = self.q.embedder
@@ -204,13 +205,14 @@ class Graph:
             chunks = d.get("chunks") or chunk_text(d["text"], max_chars=max_chars)
             flat.extend((di, ch) for ch in chunks)
         texts = [t for _, t in flat]
-        extractions: list[Extraction] = [Extraction() for _ in texts]
-        if extract_graph:
+        known = known or {}
+        extractions: list[Extraction] = [known.get(t, Extraction()) for t in texts]
+        todo = [i for i, t in enumerate(texts) if t not in known]
+        if extract_graph and todo:
             llm = self.q.extraction_llm
             if llm is None:
                 raise ValueError("an LLM is required for graph extraction (or pass extract_graph=False)")
-            batches = [list(range(i, min(i + batch_size, len(texts))))
-                       for i in range(0, len(texts), batch_size)]
+            batches = [todo[i:i + batch_size] for i in range(0, len(todo), batch_size)]
             with ThreadPoolExecutor(max_workers=workers) as pool:
                 for idxs, res in zip(batches, pool.map(
                         lambda b: extract(llm, [texts[i] for i in b], onto), batches)):
@@ -261,6 +263,73 @@ class Graph:
         with self.q.tx() as c:
             return c.execute("SELECT quipu.delete_document(%s, %s) AS ok",
                              (self.name, external_id)).fetchone()["ok"]
+
+    # -- versioned documents (system of record) ----------------------------------
+    def put(self, external_id: str, text: str, title: str | None = None,
+            metadata: dict | None = None, author: str | None = None,
+            chunks: Sequence[str] | None = None, **kw) -> dict:
+        """Create or replace a document as a new version; the full text is kept in its revision.
+        Facts the new text no longer supports are expired, not deleted."""
+        payload = self.build_payloads([{"text": text, "chunks": chunks, "external_id": external_id,
+                                        "title": title, "metadata": metadata}],
+                                      known=self._known(external_id), **kw)[0]
+        payload["text"] = text
+        with self.q.tx() as c:
+            r = c.execute("SELECT quipu.put_document(%s, %s, %s) AS r",
+                          (self.name, json.dumps(payload), author)).fetchone()["r"]
+        self.link_synonyms()
+        self.refresh_stats()
+        return r
+
+    def _known(self, external_id: str) -> dict[str, Extraction]:
+        """What the graph already extracted from each current chunk of a document, keyed by the
+        chunk text: unchanged passages keep their facts instead of being re-extracted (LLM
+        output varies run to run, which would churn facts on every edit)."""
+        out: dict[str, Extraction] = {}
+        with self.q.tx() as c:
+            chunks = c.execute(
+                "SELECT c.id, c.content FROM quipu.chunks c JOIN quipu.documents d ON d.id = c.document_id "
+                "WHERE d.graph_id = quipu.graph_id(%s) AND d.external_id = %s", (self.name, external_id)).fetchall()
+            for ch in chunks:
+                ents = c.execute(
+                    "SELECT e.name, e.type, coalesce(e.description, '') AS description FROM quipu.mentions m "
+                    "JOIN quipu.entities e ON e.id = m.entity_id WHERE m.chunk_id = %s", (ch["id"],)).fetchall()
+                rels = c.execute(
+                    "SELECT s.name AS source, s.type AS source_type, r.type, o.name AS target, "
+                    "o.type AS target_type, r.fact FROM quipu.relation_sources rs "
+                    "JOIN quipu.relations r ON r.id = rs.relation_id AND r.expired_at IS NULL "
+                    "JOIN quipu.entities s ON s.id = r.source_id JOIN quipu.entities o ON o.id = r.target_id "
+                    "WHERE rs.chunk_id = %s", (ch["id"],)).fetchall()
+                out[ch["content"]] = Extraction([dict(e) for e in ents], [dict(r) for r in rels])
+        return out
+
+    def remove(self, external_id: str, author: str | None = None) -> bool:
+        """Delete a document but keep its history (revision 'delete', facts expired)."""
+        with self.q.tx() as c:
+            return c.execute("SELECT quipu.remove_document(%s, %s, %s) AS ok",
+                             (self.name, external_id, author)).fetchone()["ok"]
+
+    def get(self, external_id: str, as_of=None) -> dict | None:
+        """The document's text and metadata, now or as of a timestamp."""
+        with self.q.tx() as c:
+            return c.execute("SELECT * FROM quipu.get_document(%s, %s, %s)",
+                             (self.name, external_id, as_of)).fetchone()
+
+    def history(self, external_id: str) -> list[dict]:
+        with self.q.tx() as c:
+            return c.execute("SELECT * FROM quipu.document_history(%s, %s)",
+                             (self.name, external_id)).fetchall()
+
+    def documents(self, where: dict | None = None, since=None, until=None) -> list[dict]:
+        with self.q.tx() as c:
+            return c.execute("SELECT * FROM quipu.list_documents(%s, %s, %s, %s)",
+                             (self.name, json.dumps(where) if where else None, since, until)).fetchall()
+
+    def changes(self, since, until=None) -> list[dict]:
+        """Document revisions and facts added/expired in [since, until)."""
+        with self.q.tx() as c:
+            return c.execute("SELECT * FROM quipu.changes(%s, %s, %s)",
+                             (self.name, since, until)).fetchall()
 
     def link_synonyms(self, threshold: float = 0.85, k: int = 10, only_new: bool = True) -> int:
         with self.q.tx() as c:

@@ -1,6 +1,6 @@
 {
-  "name": "quipu-graphrag",
-  "version": "0.1.0",
+  "name": "quipugraph",
+  "version": "0.1.1",
   "description": "TypeScript SDK for quipu, the GraphRAG engine that lives inside Postgres.",
   "license": "Apache-2.0",
   "type": "module",

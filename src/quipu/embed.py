@@ -34,7 +34,7 @@ def _family(model: str) -> str | None:
 
 
 class SentenceTransformerEmbedder:
-    """Local embeddings (CPU, CUDA or Apple MPS). `pip install quipu-graphrag[local]`."""
+    """Local embeddings (CPU, CUDA or Apple MPS). `pip install quipugraph[local]`."""
 
     def __init__(self, model: str = "BAAI/bge-base-en-v1.5", device: str | None = None,
                  batch_size: int = 64):

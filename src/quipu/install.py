@@ -11,7 +11,7 @@ from importlib import resources
 
 import psycopg
 
-SQL_FILES = ("001_core.sql", "002_graph.sql", "003_retrieval.sql")
+SQL_FILES = ("001_core.sql", "002_graph.sql", "003_retrieval.sql", "004_revisions.sql")
 
 
 def sql_script() -> str:
@@ -37,7 +37,8 @@ def install(dsn_or_conn, app_role: str | None = None) -> str:
                 conn.execute(resources.files("quipu.sql").joinpath(name).read_text())
             if app_role:
                 conn.execute("SELECT quipu.grant_app(%s)", (app_role,))
-            version = conn.execute("SELECT value FROM quipu.meta WHERE key = 'version'").fetchone()[0]
+            row = conn.execute("SELECT value FROM quipu.meta WHERE key = 'version'").fetchone()
+            version = row["value"] if isinstance(row, dict) else row[0]   # any row factory
         return version
     finally:
         if own:
