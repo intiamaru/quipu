@@ -78,7 +78,7 @@ tr.us td{background:color-mix(in srgb,var(--accent) 9%,var(--card));font-weight:
 .tablewrap{overflow-x:auto}
 .yes{color:var(--ok);font-weight:600}.no{color:var(--muted)}
 .note{font-size:13.5px;color:var(--muted);margin-top:12px}
-.pricing{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.pricing{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
 .price{font:700 30px Fraunces,serif;margin:8px 0}
 .price small{font:400 14px Inter,sans-serif;color:var(--muted)}
 .card ul{padding-left:18px;margin:12px 0 0;color:var(--muted);font-size:14.5px}
@@ -231,7 +231,8 @@ kb.add_many([{<span class="c-s">"external_id"</span>: <span class="c-s">"kb-1"</
   <p class="sub">The engine is free and open source. quipu Cloud runs extraction, connectors and the console for you. You pay for the work, not for data sitting in your database.</p>
   <div class="pricing">
     <div class="card"><h3>Open source</h3><div class="price">$0</div><p>Apache-2.0. Self-run everything.</p><ul><li>SQL engine, SDKs, MCP</li><li>Any Postgres</li><li>Community support</li></ul></div>
-    <div class="card"><h3>Cloud Free</h3><div class="price">$0</div><p>For prototypes.</p><ul><li>1 project</li><li>2M extraction tokens/mo</li><li>Bring your Postgres or 500 MB hosted</li></ul></div>
+    <div class="card"><h3>Cloud Free</h3><div class="price">$0</div><p>For prototypes, on your Postgres.</p><ul><li>1 project, 1M extraction tokens/mo</li><li>Bring your own Postgres</li><li>Hosted sandbox: 14-day trial, 100 MB</li></ul></div>
+    <div class="card"><h3>Starter</h3><div class="price">$12<small>/mo</small></div><p>Hosted, nothing to run.</p><ul><li>2 projects, 5M tokens/mo</li><li>1 GB hosted Postgres</li><li>Email support</li></ul></div>
     <div class="card feature"><h3>Cloud Pro</h3><div class="price">$49<small>/mo</small></div><p>For products in production.</p><ul><li>5 projects, 20M tokens/mo</li><li>Connectors: Drive, Notion, Slack, GitHub…</li><li>Console, evals, email support</li></ul></div>
     <div class="card"><h3>Team &amp; Enterprise</h3><div class="price">$299<small>/mo</small></div><p>SSO, SLA, self-hosted console.</p><ul><li>Unlimited projects, SSO</li><li>99.9% SLA</li><li>Enterprise: VPC, SCIM, audit</li></ul></div>
   </div>
