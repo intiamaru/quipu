@@ -17,7 +17,7 @@ needs only `CREATE EXTENSION vector` and runs as a normal (non-superuser) owner 
 traversal uses recursive/set-based SQL, not a graph extension.
 
 ## Consequences
-- `pip install quipu-graphrag && quipu install $DATABASE_URL` works on any provider; the same SQL file can be applied by any migration tool.
+- `pip install quipugraph && quipu install $DATABASE_URL` works on any provider; the same SQL file can be applied by any migration tool.
 - Every operation is callable from any language as a SQL function, so SDKs are thin.
 - Algorithms run in plpgsql, which is slower than C. PageRank is bounded to a neighborhood and uses damping 0.5, which keeps iterations at about 15 (see ADR-006).
 - Temp tables are used inside retrieval, so `retrieve()` can't run on a read-only hot standby. A follow-up can replace them with array-based iteration.

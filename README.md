@@ -19,7 +19,7 @@ Benchmarks against HippoRAG 2's published numbers: see [`bench/RESULTS.md`](benc
 ## Install
 
 ```bash
-pip install quipu-graphrag              # add [local] for local embeddings, [mcp] for the MCP server
+pip install quipugraph              # add [local] for local embeddings, [mcp] for the MCP server
 quipu install "$OWNER_DATABASE_URL" --app-role app
 ```
 
@@ -61,11 +61,11 @@ OpenAI-compatible servers), `ClaudeCodeLLM` (a local `claude` CLI, for developme
 ## TypeScript
 
 ```bash
-npm install quipu-graphrag
+npm install quipugraph
 ```
 
 ```ts
-import { Quipu, AnthropicLLM, OpenAIEmbedder } from "quipu-graphrag";
+import { Quipu, AnthropicLLM, OpenAIEmbedder } from "quipugraph";
 
 const q = new Quipu({ connectionString: process.env.DATABASE_URL, tenant: "acme",
                       embedder: new OpenAIEmbedder(), llm: new AnthropicLLM() });

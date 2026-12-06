@@ -1,6 +1,6 @@
 [project]
-name = "quipu-graphrag"
-version = "0.1.0"
+name = "quipugraph"
+version = "0.1.1"
 description = "GraphRAG engine that lives inside plain Postgres: multi-tenant (RLS), per-tenant graph schemas, installs on managed Postgres (RDS, Cloud SQL, Supabase, Neon, Azure)."
 readme = "README.md"
 license = "Apache-2.0"

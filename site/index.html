@@ -125,7 +125,7 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
       <a class="btn primary" href="#quickstart">Get started</a>
       <a class="btn" href="https://github.com/intiamaru/quipu">★ Star on GitHub</a>
     </div>
-    <div class="install"><span>$</span> pip install quipu-graphrag &amp;&amp; quipu install $DATABASE_URL</div>
+    <div class="install"><span>$</span> pip install quipugraph &amp;&amp; quipu install $DATABASE_URL</div>
   </div>
   <div class="art">
     <svg class="quipu-art" viewBox="0 0 360 300" role="img" aria-label="A quipu: a main cord with hanging cords and knots, drawn as a knowledge graph">
@@ -187,7 +187,7 @@ q = Quipu(<span class="c-s">"postgresql://app@db/prod"</span>, tenant=<span clas
 kb = q.create_graph(<span class="c-s">"support"</span>, ontology={<span class="c-s">"entities"</span>: [{<span class="c-s">"name"</span>: <span class="c-s">"Product"</span>}, {<span class="c-s">"name"</span>: <span class="c-s">"Customer"</span>}]})
 kb.add_many([{<span class="c-s">"external_id"</span>: <span class="c-s">"kb-1"</span>, <span class="c-s">"text"</span>: open(<span class="c-s">"faq.md"</span>).read()}])
 <span class="c-f">print</span>(kb.ask(<span class="c-s">"Which plans include SSO for EU customers?"</span>).text)</pre>
-<pre data-p="ts" hidden><span class="c-k">import</span> { Quipu, AnthropicLLM, OpenAIEmbedder } <span class="c-k">from</span> <span class="c-s">"quipu-graphrag"</span>;
+<pre data-p="ts" hidden><span class="c-k">import</span> { Quipu, AnthropicLLM, OpenAIEmbedder } <span class="c-k">from</span> <span class="c-s">"quipugraph"</span>;
 
 <span class="c-k">const</span> q = <span class="c-k">new</span> Quipu({ connectionString: process.env.DATABASE_URL, tenant: <span class="c-s">"acme"</span>,
                     embedder: <span class="c-k">new</span> OpenAIEmbedder(), llm: <span class="c-k">new</span> AnthropicLLM() });
